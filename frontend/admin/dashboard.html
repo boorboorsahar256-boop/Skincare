@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Glow &amp; Grace</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="admin-body">
+  <header class="admin-topbar">
+    <a href="/admin/dashboard.html" class="logo">Glow &amp; Grace</a>
+    <span class="admin-badge">Admin panel</span>
+    <nav class="admin-topnav">
+      <span id="admin-name"></span>
+      <a href="#" id="admin-logout">Logout</a>
+      <a href="/">View site</a>
+    </nav>
+  </header>
+
+  <main class="admin-main">
+    <div id="alert"></div>
+
+    <section class="admin-stats" id="admin-stats"></section>
+
+    <div class="admin-tabs">
+      <button type="button" class="admin-tab active" data-tab="products">Products</button>
+      <button type="button" class="admin-tab" data-tab="orders">Orders</button>
+      <button type="button" class="admin-tab" data-tab="users">Customers</button>
+      <button type="button" class="admin-tab" data-tab="add-product">Add product</button>
+    </div>
+
+    <section id="tab-products" class="admin-panel">
+      <h2>All products</h2>
+      <div id="admin-products-list" class="admin-table-wrap"></div>
+    </section>
+
+    <section id="tab-orders" class="admin-panel hidden">
+      <h2>All orders</h2>
+      <div id="admin-orders-list"></div>
+    </section>
+
+    <section id="tab-users" class="admin-panel hidden">
+      <h2>Registered customers</h2>
+      <div id="admin-users-list" class="admin-table-wrap"></div>
+    </section>
+
+    <section id="tab-add-product" class="admin-panel hidden">
+      <h2>Add new product</h2>
+      <form id="add-product-form" class="admin-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="p-name" required>
+          </div>
+          <div class="form-group">
+            <label>Price</label>
+            <input type="number" id="p-price" step="0.01" min="0" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <input type="text" id="p-category" placeholder="serum, cleanser..." required>
+          </div>
+          <div class="form-group">
+            <label>Skin types (comma-separated)</label>
+            <input type="text" id="p-skin-types" placeholder="oily,dry,all" value="all" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Stock</label>
+          <input type="number" id="p-stock" min="0" value="10">
+        </div>
+        <div class="form-group">
+          <label>Image URL</label>
+          <input type="url" id="p-image">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="p-description" rows="3" style="width:100%;padding:0.75rem;border:1px solid var(--border)"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Create product</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

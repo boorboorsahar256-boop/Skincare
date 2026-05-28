@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — Glow &amp; Grace</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="admin-body">
+  <header class="admin-topbar">
+    <a href="/" class="logo">Glow &amp; Grace</a>
+    <span class="admin-badge">Admin</span>
+  </header>
+
+  <main class="auth-page">
+    <div class="auth-card">
+      <p class="section-label" style="text-align:center">Admin environment</p>
+      <h1>Staff sign in</h1>
+      <p class="subtitle">Manage products, orders, and inventory</p>
+      <div id="alert"></div>
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label for="email">Admin email</label>
+          <input type="email" id="email" value="admin@glowgrace.com" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+      </form>
+      <p class="auth-footer"><a href="/">← Back to home</a></p>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const ADMIN_API = "/api/admin";
+
+    async function adminApi(path, options = {}) {
+      const res = await fetch(`${ADMIN_API}${path}`, {
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...options.headers },
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await adminApi("/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+        window.location.href = "/admin/dashboard.html";
+      } catch (err) {
+        showAlert(document.getElementById("alert"), err.message);
+      }
+    });
+  </script>
+</body>
+</html>
