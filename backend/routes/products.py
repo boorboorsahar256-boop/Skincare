@@ -1,13 +1,13 @@
 from flask import Blueprint, jsonify, request
 
-from models import Product, SKIN_TYPES
+from models import SKIN_TYPES, Product
 
 products_bp = Blueprint("products", __name__)
 
 
 @products_bp.route("", methods=["GET"])
 def list_products():
-    category = request.args.get("category")
+    category = request.args.get("category", "").strip()
     search = request.args.get("search", "").strip()
     skin_type = request.args.get("skin_type", "").strip().lower()
 
@@ -19,11 +19,10 @@ def list_products():
     if search:
         query = query.filter(Product.name.like(f"%{search}%"))
 
+    products = query.order_by(Product.name).all()
+
     if skin_type and skin_type in SKIN_TYPES:
-        all_products = query.order_by(Product.name).all()
-        products = [p for p in all_products if p.matches_skin_type(skin_type)]
-    else:
-        products = query.order_by(Product.name).all()
+        products = [p for p in products if p.matches_skin_type(skin_type)]
 
     return jsonify({"products": [p.to_dict() for p in products]})
 

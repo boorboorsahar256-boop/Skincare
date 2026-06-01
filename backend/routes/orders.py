@@ -117,7 +117,7 @@ def checkout(user: User):
         order_total += subtotal
         order_items_data.append((product, quantity))
 
-    order = Order(user_id=user.id, total=order_total, status="confirmed")
+    order = Order(user_id=user.id, total=order_total, status="pending")
     db.session.add(order)
     db.session.flush()
 

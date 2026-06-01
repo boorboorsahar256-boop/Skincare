@@ -1230,12 +1230,84 @@ a {
   gap: 1rem;
 }
 
+.section-title-sm {
+  font-size: 1.1rem;
+  margin-bottom: 0.35rem;
+}
+
+.skin-type-section {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.skin-type-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.skin-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.skin-type-pills .pill {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--white);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+
+.skin-type-pills .pill.active {
+  background: var(--text);
+  color: var(--white);
+  border-color: var(--text);
+}
+
+.skin-type-selected {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.toolbar input,
+.toolbar select {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  font-family: inherit;
+  min-width: 180px;
+}
+
+.product-card-body .btn-add {
+  margin-top: 0.5rem;
+  width: 100%;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.admin-form textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  font-family: inherit;
+}
+
+.order-status-select {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  font-family: inherit;
+}
+
 @media (max-width: 768px) {
   .portal-split {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-stats {
     grid-template-columns: 1fr;
   }
 

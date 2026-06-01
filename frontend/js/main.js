@@ -1,60 +1,28 @@
-let activeCategory = new URLSearchParams(window.location.search).get("category") || "";
-let searchTimeout = null;
-
-function formatSkinTypes(skinTypes) {
-  if (!skinTypes) return "All skin";
-  return skinTypes
-    .split(",")
-    .map((s) => s.trim().charAt(0).toUpperCase() + s.trim().slice(1))
-    .join(", ");
-}
+let activeCategory = "";
 
 async function loadCategories() {
   const data = await api("/products/categories");
   const select = document.getElementById("category-select");
-  const pills = document.getElementById("category-pills");
+  if (!select) return;
 
   data.categories.forEach((cat) => {
     const opt = document.createElement("option");
     opt.value = cat;
     opt.textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
     select.appendChild(opt);
-
-    const pill = document.createElement("button");
-    pill.type = "button";
-    pill.className = "pill";
-    pill.textContent = opt.textContent;
-    pill.dataset.category = cat;
-    pill.addEventListener("click", () => {
-      activeCategory = cat;
-      select.value = cat;
-      document.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
-      loadProducts();
-    });
-    pills.appendChild(pill);
   });
 
   select.addEventListener("change", () => {
     activeCategory = select.value;
-    document.querySelectorAll(".pill").forEach((p) => {
-      p.classList.toggle("active", p.dataset.category === activeCategory);
-    });
     loadProducts();
   });
-
-  if (activeCategory) {
-    select.value = activeCategory;
-    document.querySelectorAll(".pill").forEach((p) => {
-      p.classList.toggle("active", p.dataset.category === activeCategory);
-    });
-  }
 }
 
 async function loadProducts() {
   const grid = document.getElementById("product-grid");
   const loading = document.getElementById("loading");
-  const search = document.getElementById("search-input").value.trim();
+  const searchInput = document.getElementById("search-input");
+  const search = searchInput ? searchInput.value.trim() : "";
 
   loading.classList.remove("hidden");
   grid.innerHTML = "";
@@ -73,7 +41,7 @@ async function loadProducts() {
     loading.classList.add("hidden");
 
     if (!data.products.length) {
-      grid.innerHTML = '<p class="empty-state">No products found.</p>';
+      grid.innerHTML = '<p class="empty-state">No products match your skin type. Try another type or clear the filter.</p>';
       return;
     }
 
@@ -89,10 +57,25 @@ async function loadProducts() {
           <p class="category">${product.category} · ${formatSkinTypes(product.skin_types)}</p>
           <h3>${product.name}</h3>
           <p class="price">${formatPrice(product.price)}</p>
-          <a href="/product.html?id=${product.id}" class="btn btn-link">Shop now</a>
+          <a href="/product.html?id=${product.id}" class="btn btn-link">View</a>
+          <button type="button" class="btn btn-primary btn-add" data-id="${product.id}">Add to cart</button>
         </div>
       `;
       grid.appendChild(card);
+    });
+
+    grid.querySelectorAll(".btn-add").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api("/cart", {
+            method: "POST",
+            body: JSON.stringify({ product_id: parseInt(btn.dataset.id, 10), quantity: 1 }),
+          });
+          showAlert(document.getElementById("alert"), "Added to cart", "success");
+        } catch (err) {
+          showAlert(document.getElementById("alert"), err.message);
+        }
+      });
     });
   } catch (err) {
     loading.classList.add("hidden");
@@ -100,19 +83,22 @@ async function loadProducts() {
   }
 }
 
-const searchInput = document.getElementById("search-input");
-if (searchInput) {
-  searchInput.addEventListener("input", () => {
-    clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(loadProducts, 300);
-  });
-}
+let searchTimeout = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
   const grid = document.getElementById("product-grid");
   if (!grid) return;
 
+  const searchInput = document.getElementById("search-input");
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(loadProducts, 300);
+    });
+  }
+
   try {
+    await initSkinTypePicker(loadProducts);
     await loadCategories();
     await loadProducts();
   } catch (err) {

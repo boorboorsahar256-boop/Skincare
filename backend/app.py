@@ -14,6 +14,7 @@ from routes.orders import orders_bp
 from routes.products import products_bp
 
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
+PICTURES_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "pictures")
 
 
 def create_app():
@@ -33,8 +34,15 @@ def create_app():
     def index():
         return send_from_directory(FRONTEND_DIR, "index.html")
 
+    @app.route("/pictures/<path:filename>")
+    def serve_picture(filename):
+        return send_from_directory(PICTURES_DIR, filename)
+
     @app.route("/<path:path>")
     def serve_frontend(path):
+        if path.startswith("pictures/"):
+            return send_from_directory(PICTURES_DIR, path[len("pictures/"):])
+
         file_path = os.path.join(FRONTEND_DIR, path)
         if os.path.isfile(file_path):
             return send_from_directory(FRONTEND_DIR, path)

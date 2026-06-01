@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request, session
 
-from models import Order, Product, User, db
-from routes.auth import _current_user, admin_required
+from models import ORDER_STATUSES, Order, Product, User, db
+from routes.auth import admin_required
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -46,10 +46,10 @@ def admin_create_product(user: User):
     name = (data.get("name") or "").strip()
     price = data.get("price")
     category = (data.get("category") or "").strip()
-    skin_types = (data.get("skin_types") or "all").strip()
     description = data.get("description") or ""
     image_url = data.get("image_url") or ""
     stock = int(data.get("stock", 0))
+    skin_types = (data.get("skin_types") or "all").strip()
 
     if not name or price is None or not category:
         return jsonify({"error": "Name, price, and category are required"}), 400
@@ -114,19 +114,19 @@ def admin_list_orders(user: User):
     return jsonify({"orders": [o.to_dict() for o in orders]})
 
 
-@admin_bp.route("/users", methods=["GET"])
+@admin_bp.route("/orders/<int:order_id>/status", methods=["PUT"])
 @admin_required
-def admin_list_users(user: User):
-    users = User.query.filter_by(role="customer").order_by(User.created_at.desc()).all()
-    return jsonify({
-        "users": [
-            {
-                "id": u.id,
-                "email": u.email,
-                "full_name": u.full_name,
-                "skin_type": u.skin_type,
-                "created_at": u.created_at.isoformat() if u.created_at else None,
-            }
-            for u in users
-        ]
-    })
+def admin_update_order_status(user: User, order_id: int):
+    order = Order.query.get(order_id)
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    data = request.get_json() or {}
+    status = (data.get("status") or "").strip().lower()
+
+    if status not in ORDER_STATUSES:
+        return jsonify({"error": f"Status must be one of: {', '.join(ORDER_STATUSES)}"}), 400
+
+    order.status = status
+    db.session.commit()
+    return jsonify({"message": "Order status updated", "order": order.to_dict()})

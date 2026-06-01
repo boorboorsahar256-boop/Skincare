@@ -6,6 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 db = SQLAlchemy()
 
 SKIN_TYPES = ["oily", "dry", "combination", "sensitive", "normal"]
+ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"]
 
 
 class User(db.Model):

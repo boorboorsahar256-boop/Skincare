@@ -19,13 +19,13 @@ def register():
     if len(password) < 6:
         return jsonify({"error": "Password must be at least 6 characters"}), 400
 
-    if skin_type and skin_type not in SKIN_TYPES:
-        return jsonify({"error": "Invalid skin type"}), 400
+    if not skin_type or skin_type not in SKIN_TYPES:
+        return jsonify({"error": "Please select a valid skin type"}), 400
 
     if User.query.filter_by(email=email).first():
         return jsonify({"error": "Email already registered"}), 409
 
-    user = User(email=email, full_name=full_name, role="customer", skin_type=skin_type or None)
+    user = User(email=email, full_name=full_name, role="customer", skin_type=skin_type)
     user.set_password(password)
     db.session.add(user)
     db.session.commit()
@@ -48,7 +48,7 @@ def login():
         return jsonify({"error": "Invalid email or password"}), 401
 
     if user.is_admin():
-        return jsonify({"error": "Please use the admin login portal"}), 403
+        return jsonify({"error": "Please use the admin login page"}), 403
 
     session["user_id"] = user.id
     return jsonify({"message": "Login successful", "user": user.to_dict()})
@@ -57,7 +57,7 @@ def login():
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
     session.pop("user_id", None)
-    return jsonify({"message": "Logged out successfully"})
+    return jsonify({"message": "Logged out"})
 
 
 @auth_bp.route("/me", methods=["GET"])
@@ -66,6 +66,11 @@ def me():
     if not user:
         return jsonify({"error": "Not authenticated"}), 401
     return jsonify({"user": user.to_dict()})
+
+
+@auth_bp.route("/skin-types", methods=["GET"])
+def list_skin_types():
+    return jsonify({"skin_types": SKIN_TYPES})
 
 
 @auth_bp.route("/profile/skin-type", methods=["PUT"])
@@ -77,17 +82,12 @@ def update_skin_type():
     data = request.get_json() or {}
     skin_type = (data.get("skin_type") or "").strip().lower()
 
-    if skin_type and skin_type not in SKIN_TYPES:
+    if skin_type not in SKIN_TYPES:
         return jsonify({"error": "Invalid skin type"}), 400
 
-    user.skin_type = skin_type or None
+    user.skin_type = skin_type
     db.session.commit()
     return jsonify({"message": "Skin type updated", "user": user.to_dict()})
-
-
-@auth_bp.route("/skin-types", methods=["GET"])
-def list_skin_types():
-    return jsonify({"skin_types": SKIN_TYPES})
 
 
 def _current_user():

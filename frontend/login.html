@@ -3,55 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — Glow &amp; Grace</title>
+  <title>Login — Skincare Shop</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <div class="promo-bar">Free shipping on orders over $50 — Because you're worth it</div>
-
   <header class="site-header">
     <div class="header-inner">
-      <nav class="header-nav-left">
-        <a href="/shop.html">Skincare</a>
-        <a href="/shop.html">Shop</a>
-      </nav>
-      <a href="/shop.html" class="logo">Glow &amp; Grace</a>
-      <nav class="main-nav">
-        <a href="/register.html">Register</a>
-      </nav>
+      <a href="/shop.html" class="logo">Skincare Shop</a>
+      <nav class="main-nav"><a href="/register.html">Register</a></nav>
     </div>
   </header>
 
   <main class="auth-page">
     <div class="auth-card">
-      <p class="section-label" style="text-align:center;margin-bottom:0.5rem">Account</p>
-      <h1>Sign in</h1>
-      <p class="subtitle">Access your orders and checkout</p>
+      <h1>Login</h1>
       <div id="alert"></div>
       <form id="login-form">
         <div class="form-group">
           <label for="email">Email</label>
-          <input type="email" id="email" name="email" required autocomplete="email">
+          <input type="email" id="email" required>
         </div>
         <div class="form-group">
           <label for="password">Password</label>
-          <input type="password" id="password" name="password" required autocomplete="current-password">
+          <input type="password" id="password" required>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Sign in</button>
       </form>
-      <p class="auth-footer">New here? <a href="/register.html">Create an account</a></p>
+      <p class="auth-footer">New user? <a href="/register.html">Register</a></p>
     </div>
   </main>
-
-  <footer class="site-footer">
-    <p class="footer-bottom" style="padding-top:0;border:none">&copy; 2026 Glow &amp; Grace</p>
-  </footer>
 
   <script src="/js/api.js"></script>
   <script>
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const alertEl = document.getElementById("alert");
       try {
         await api("/login", {
           method: "POST",
@@ -62,7 +47,7 @@
         });
         window.location.href = "/shop.html";
       } catch (err) {
-        showAlert(alertEl, err.message);
+        showAlert(document.getElementById("alert"), err.message);
       }
     });
   </script>

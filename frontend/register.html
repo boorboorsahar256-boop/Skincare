@@ -3,48 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Register — Glow &amp; Grace</title>
+  <title>Register — Skincare Shop</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <div class="promo-bar">Free shipping on orders over $50 — Because you're worth it</div>
-
   <header class="site-header">
     <div class="header-inner">
-      <nav class="header-nav-left">
-        <a href="/">Skincare</a>
-        <a href="/shop.html">Shop</a>
-      </nav>
-      <a href="/shop.html" class="logo">Glow &amp; Grace</a>
-      <nav class="main-nav">
-        <a href="/login.html">Sign in</a>
-      </nav>
+      <a href="/shop.html" class="logo">Skincare Shop</a>
+      <nav class="main-nav"><a href="/login.html">Login</a></nav>
     </div>
   </header>
 
   <main class="auth-page">
     <div class="auth-card">
-      <p class="section-label" style="text-align:center;margin-bottom:0.5rem">Join us</p>
-      <h1>Create account</h1>
-      <p class="subtitle">Start your skincare journey today</p>
+      <h1>Register</h1>
       <div id="alert"></div>
       <form id="register-form">
         <div class="form-group">
           <label for="full_name">Full name</label>
-          <input type="text" id="full_name" name="full_name" required autocomplete="name">
+          <input type="text" id="full_name" required>
         </div>
         <div class="form-group">
           <label for="email">Email</label>
-          <input type="email" id="email" name="email" required autocomplete="email">
+          <input type="email" id="email" required>
         </div>
         <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
+          <label for="password">Password (min 6 characters)</label>
+          <input type="password" id="password" required minlength="6">
         </div>
         <div class="form-group">
-          <label for="skin_type">Your skin type</label>
-          <select id="skin_type" name="skin_type" required>
-            <option value="">Select skin type</option>
+          <label for="skin_type">Skin type</label>
+          <select id="skin_type" required>
+            <option value="">Select your skin type</option>
             <option value="oily">Oily</option>
             <option value="dry">Dry</option>
             <option value="combination">Combination</option>
@@ -54,19 +44,14 @@
         </div>
         <button type="submit" class="btn btn-primary btn-block">Create account</button>
       </form>
-      <p class="auth-footer">Already have an account? <a href="/login.html">Sign in</a></p>
+      <p class="auth-footer">Have an account? <a href="/login.html">Login</a></p>
     </div>
   </main>
-
-  <footer class="site-footer">
-    <p class="footer-bottom" style="padding-top:0;border:none">&copy; 2026 Glow &amp; Grace</p>
-  </footer>
 
   <script src="/js/api.js"></script>
   <script>
     document.getElementById("register-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const alertEl = document.getElementById("alert");
       try {
         await api("/register", {
           method: "POST",
@@ -77,11 +62,10 @@
             skin_type: document.getElementById("skin_type").value,
           }),
         });
-        const skin = document.getElementById("skin_type").value;
-        if (skin) localStorage.setItem("skin_type", skin);
+        localStorage.setItem("skin_type", document.getElementById("skin_type").value);
         window.location.href = "/shop.html";
       } catch (err) {
-        showAlert(alertEl, err.message);
+        showAlert(document.getElementById("alert"), err.message);
       }
     });
   </script>

@@ -25,7 +25,7 @@ async function loadOrders() {
         <div class="empty-state">
           <h2>No orders yet</h2>
           <p>Your past orders will appear here.</p>
-          <a href="/" class="btn btn-primary" style="margin-top:1rem">Start shopping</a>
+          <a href="/shop.html" class="btn btn-primary" style="margin-top:1rem">Shop now</a>
         </div>
       `;
       return;

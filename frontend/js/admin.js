@@ -1,4 +1,5 @@
 const ADMIN_API = "/api/admin";
+const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 
 async function adminApi(path, options = {}) {
   const res = await fetch(`${ADMIN_API}${path}`, {
@@ -27,21 +28,20 @@ function showTab(name) {
     t.classList.toggle("active", t.dataset.tab === name);
   });
   document.querySelectorAll(".admin-panel").forEach((p) => p.classList.add("hidden"));
-  document.getElementById(`tab-${name}`).classList.remove("hidden");
+  const panel = document.getElementById(`tab-${name}`);
+  if (panel) panel.classList.remove("hidden");
 }
 
-async function loadStats() {
-  const [products, orders, users] = await Promise.all([
-    adminApi("/products"),
-    adminApi("/orders"),
-    adminApi("/users"),
-  ]);
-
-  document.getElementById("admin-stats").innerHTML = `
-    <div class="stat-card"><span class="stat-num">${products.products.length}</span><span class="stat-label">Products</span></div>
-    <div class="stat-card"><span class="stat-num">${orders.orders.length}</span><span class="stat-label">Orders</span></div>
-    <div class="stat-card"><span class="stat-num">${users.users.length}</span><span class="stat-label">Customers</span></div>
-  `;
+function openEditProduct(p) {
+  document.getElementById("e-id").value = p.id;
+  document.getElementById("e-name").value = p.name;
+  document.getElementById("e-price").value = p.price;
+  document.getElementById("e-category").value = p.category;
+  document.getElementById("e-skin-types").value = p.skin_types || "all";
+  document.getElementById("e-stock").value = p.stock;
+  document.getElementById("e-image").value = p.image_url || "";
+  document.getElementById("e-description").value = p.description || "";
+  showTab("edit-product");
 }
 
 async function loadAdminProducts() {
@@ -56,9 +56,7 @@ async function loadAdminProducts() {
   el.innerHTML = `
     <table class="admin-table">
       <thead>
-        <tr>
-          <th>ID</th><th>Name</th><th>Category</th><th>Skin types</th><th>Price</th><th>Stock</th><th></th>
-        </tr>
+        <tr><th>ID</th><th>Name</th><th>Category</th><th>Skin types</th><th>Price</th><th>Stock</th><th></th></tr>
       </thead>
       <tbody>
         ${data.products.map((p) => `
@@ -66,15 +64,24 @@ async function loadAdminProducts() {
             <td>${p.id}</td>
             <td>${p.name}</td>
             <td>${p.category}</td>
-            <td>${p.skin_types}</td>
+            <td>${p.skin_types || "all"}</td>
             <td>${formatPrice(p.price)}</td>
             <td>${p.stock}</td>
-            <td><button class="btn btn-danger btn-delete" data-id="${p.id}">Delete</button></td>
+            <td class="admin-actions">
+              <button class="btn btn-outline btn-edit" data-id="${p.id}">Edit</button>
+              <button class="btn btn-danger btn-delete" data-id="${p.id}">Delete</button>
+            </td>
           </tr>
         `).join("")}
       </tbody>
     </table>
   `;
+
+  const byId = Object.fromEntries(data.products.map((p) => [String(p.id), p]));
+
+  el.querySelectorAll(".btn-edit").forEach((btn) => {
+    btn.addEventListener("click", () => openEditProduct(byId[btn.dataset.id]));
+  });
 
   el.querySelectorAll(".btn-delete").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -82,7 +89,6 @@ async function loadAdminProducts() {
       try {
         await adminApi(`/products/${btn.dataset.id}`, { method: "DELETE" });
         loadAdminProducts();
-        loadStats();
       } catch (err) {
         showAlert(document.getElementById("alert"), err.message);
       }
@@ -103,39 +109,35 @@ async function loadAdminOrders() {
     <article class="order-card">
       <div class="order-card-header">
         <div>
-          <strong>Order #${o.id}</strong> — ${o.user_name || "User"} (${o.user_email || ""})
+          <strong>Order #${o.id}</strong> — ${o.user_name || ""} (${o.user_email || ""})
         </div>
-        <span class="order-status">${o.status}</span>
+        <select class="order-status-select" data-id="${o.id}">
+          ${ORDER_STATUSES.map((s) => `
+            <option value="${s}" ${s === o.status ? "selected" : ""}>${s}</option>
+          `).join("")}
+        </select>
       </div>
       <ul class="order-items">
         ${o.items.map((i) => `<li>${i.product_name} × ${i.quantity} — ${formatPrice(i.price)}</li>`).join("")}
       </ul>
-      <p style="margin-top:0.5rem;font-weight:600">Total: ${formatPrice(o.total)}</p>
+      <p><strong>Total:</strong> ${formatPrice(o.total)}</p>
     </article>
   `).join("");
-}
 
-async function loadAdminUsers() {
-  const data = await adminApi("/users");
-  const el = document.getElementById("admin-users-list");
-
-  el.innerHTML = `
-    <table class="admin-table">
-      <thead>
-        <tr><th>Name</th><th>Email</th><th>Skin type</th><th>Joined</th></tr>
-      </thead>
-      <tbody>
-        ${data.users.map((u) => `
-          <tr>
-            <td>${u.full_name}</td>
-            <td>${u.email}</td>
-            <td>${u.skin_type || "—"}</td>
-            <td>${u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</td>
-          </tr>
-        `).join("")}
-      </tbody>
-    </table>
-  `;
+  el.querySelectorAll(".order-status-select").forEach((select) => {
+    select.addEventListener("change", async () => {
+      try {
+        await adminApi(`/orders/${select.dataset.id}/status`, {
+          method: "PUT",
+          body: JSON.stringify({ status: select.value }),
+        });
+        showAlert(document.getElementById("alert"), "Status updated", "success");
+      } catch (err) {
+        showAlert(document.getElementById("alert"), err.message);
+        loadAdminOrders();
+      }
+    });
+  });
 }
 
 document.querySelectorAll(".admin-tab").forEach((tab) => {
@@ -164,22 +166,45 @@ document.getElementById("add-product-form").addEventListener("submit", async (e)
         description: document.getElementById("p-description").value,
       }),
     });
-    showAlert(alertEl, "Product created!", "success");
+    showAlert(alertEl, "Product created", "success");
     e.target.reset();
-    document.getElementById("p-skin-types").value = "all";
     loadAdminProducts();
-    loadStats();
     showTab("products");
   } catch (err) {
     showAlert(alertEl, err.message);
   }
 });
 
+document.getElementById("edit-product-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const alertEl = document.getElementById("alert");
+  const id = document.getElementById("e-id").value;
+  try {
+    await adminApi(`/products/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        name: document.getElementById("e-name").value,
+        price: parseFloat(document.getElementById("e-price").value),
+        category: document.getElementById("e-category").value,
+        skin_types: document.getElementById("e-skin-types").value,
+        stock: parseInt(document.getElementById("e-stock").value, 10),
+        image_url: document.getElementById("e-image").value,
+        description: document.getElementById("e-description").value,
+      }),
+    });
+    showAlert(alertEl, "Product updated", "success");
+    loadAdminProducts();
+    showTab("products");
+  } catch (err) {
+    showAlert(alertEl, err.message);
+  }
+});
+
+document.getElementById("edit-cancel").addEventListener("click", () => showTab("products"));
+
 document.addEventListener("DOMContentLoaded", async () => {
-  if (!document.getElementById("admin-stats")) return;
+  if (!document.getElementById("admin-products-list")) return;
   await requireAdmin();
-  await loadStats();
   await loadAdminProducts();
   await loadAdminOrders();
-  await loadAdminUsers();
 });

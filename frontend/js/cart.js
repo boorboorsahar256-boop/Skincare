@@ -13,7 +13,7 @@ async function loadCart() {
         <div class="empty-state">
           <h2>Your cart is empty</h2>
           <p>Browse our skincare collection and add your favorites.</p>
-          <a href="/" class="btn btn-primary" style="margin-top:1rem">Shop now</a>
+          <a href="/shop.html" class="btn btn-primary" style="margin-top:1rem">Shop now</a>
         </div>
       `;
       return;

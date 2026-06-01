@@ -17,25 +17,23 @@ async function loadProduct() {
 
     loading.classList.add("hidden");
     detail.classList.remove("hidden");
-    document.title = `${p.name} — Glow & Grace`;
+    document.title = `${p.name} — Skincare Shop`;
 
     detail.innerHTML = `
       <img src="${p.image_url || ""}" alt="${p.name}"
            onerror="this.src='https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=600'">
       <div>
-        <p class="category">${p.category} · For: ${(p.skin_types || "all").split(",").join(", ")}</p>
+        <p class="category">${p.category} · ${typeof formatSkinTypes === "function" ? formatSkinTypes(p.skin_types) : (p.skin_types || "all")}</p>
         <h1>${p.name}</h1>
         <p class="price">${formatPrice(p.price)}</p>
         <p class="description">${p.description || ""}</p>
-        <p class="description">In stock: ${p.stock}</p>
+        <p>In stock: ${p.stock}</p>
         <div class="quantity-row">
           <label for="qty">Quantity</label>
           <input type="number" id="qty" min="1" max="${p.stock}" value="1">
         </div>
-        <div class="product-actions">
-          <button id="add-btn" class="btn btn-primary">Add to bag</button>
-          <a href="/cart.html" class="btn btn-outline">View bag</a>
-        </div>
+        <button id="add-btn" class="btn btn-primary">Add to cart</button>
+        <a href="/cart.html" class="btn btn-outline">View cart</a>
       </div>
     `;
 
@@ -46,7 +44,7 @@ async function loadProduct() {
           method: "POST",
           body: JSON.stringify({ product_id: p.id, quantity }),
         });
-        showAlert(alertEl, "Added to cart!", "success");
+        showAlert(alertEl, "Added to cart", "success");
       } catch (err) {
         showAlert(alertEl, err.message);
       }

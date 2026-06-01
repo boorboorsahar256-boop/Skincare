@@ -1,108 +1,91 @@
-const SKIN_TYPE_LABELS = {
-  oily: "Oily",
-  dry: "Dry",
-  combination: "Combination",
-  sensitive: "Sensitive",
-  normal: "Normal",
-};
-
-let selectedSkinType = localStorage.getItem("skin_type") || "";
+const SKIN_TYPE_KEY = "skin_type";
+let selectedSkinType = localStorage.getItem(SKIN_TYPE_KEY) || "";
 
 function getSelectedSkinType() {
   return selectedSkinType;
 }
 
-function setSelectedSkinType(type) {
-  selectedSkinType = type;
-  if (type) {
-    localStorage.setItem("skin_type", type);
+function setSelectedSkinType(value) {
+  selectedSkinType = value || "";
+  if (selectedSkinType) {
+    localStorage.setItem(SKIN_TYPE_KEY, selectedSkinType);
   } else {
-    localStorage.removeItem("skin_type");
-  }
-  updateSkinTypeUI();
-  if (typeof loadProducts === "function") {
-    loadProducts();
+    localStorage.removeItem(SKIN_TYPE_KEY);
   }
 }
 
-function updateSkinTypeUI() {
-  const label = document.getElementById("skin-type-selected");
-  const heading = document.getElementById("products-heading");
-
-  document.querySelectorAll(".skin-pill").forEach((pill) => {
-    pill.classList.toggle("active", pill.dataset.skin === selectedSkinType);
-  });
-
-  if (label) {
-    if (selectedSkinType) {
-      label.textContent = `Showing products for ${SKIN_TYPE_LABELS[selectedSkinType] || selectedSkinType} skin`;
-    } else {
-      label.textContent = "Select a skin type to see personalized recommendations";
-    }
-  }
-
-  if (heading && selectedSkinType) {
-    heading.textContent = `Products for ${SKIN_TYPE_LABELS[selectedSkinType]} skin`;
-  } else if (heading) {
-    heading.textContent = "Explore all skincare";
-  }
+function formatSkinTypes(skinTypes) {
+  if (!skinTypes || skinTypes === "all") return "All skin types";
+  return skinTypes
+    .split(",")
+    .map((s) => s.trim().charAt(0).toUpperCase() + s.trim().slice(1))
+    .join(", ");
 }
 
-async function initSkinTypeSelector() {
-  const container = document.getElementById("skin-type-pills");
-  if (!container) return;
+async function initSkinTypePicker(onChange) {
+  const pillsEl = document.getElementById("skin-type-pills");
+  const labelEl = document.getElementById("skin-type-label");
+  if (!pillsEl) return;
 
-  const urlSkin = new URLSearchParams(window.location.search).get("skin_type");
-  if (urlSkin) {
-    selectedSkinType = urlSkin;
-    localStorage.setItem("skin_type", urlSkin);
+  const user = await getCurrentUser();
+  if (user && user.skin_type) {
+    setSelectedSkinType(user.skin_type);
   }
 
-  try {
-    const user = await getCurrentUser();
-    if (user?.skin_type && !selectedSkinType) {
-      selectedSkinType = user.skin_type;
-      localStorage.setItem("skin_type", user.skin_type);
-    }
-  } catch {
-    /* not logged in */
-  }
+  const { skin_types: types } = await api("/skin-types");
 
-  container.innerHTML = `
-    <button type="button" class="skin-pill" data-skin="">All products</button>
-  `;
+  const allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.className = "pill";
+  allBtn.textContent = "All types";
+  allBtn.dataset.skin = "";
+  pillsEl.appendChild(allBtn);
 
-  Object.entries(SKIN_TYPE_LABELS).forEach(([key, label]) => {
+  types.forEach((type) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "skin-pill";
-    btn.dataset.skin = key;
-    btn.textContent = label;
-    btn.addEventListener("click", () => onSkinTypePick(key));
-    container.appendChild(btn);
+    btn.className = "pill";
+    btn.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+    btn.dataset.skin = type;
+    pillsEl.appendChild(btn);
   });
 
-  container.querySelector('[data-skin=""]').addEventListener("click", () => onSkinTypePick(""));
+  function updateUI() {
+    pillsEl.querySelectorAll(".pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.skin === selectedSkinType);
+    });
+    if (labelEl) {
+      labelEl.textContent = selectedSkinType
+        ? `Showing products for ${selectedSkinType} skin`
+        : "Showing all products";
+    }
+  }
 
-  updateSkinTypeUI();
-}
+  async function selectSkinType(value) {
+    setSelectedSkinType(value);
+    updateUI();
 
-async function onSkinTypePick(type) {
-  setSelectedSkinType(type);
-
-  try {
-    const user = await getCurrentUser();
-    if (user) {
-      if (type) {
+    if (user && value) {
+      try {
         await api("/profile/skin-type", {
           method: "PUT",
-          body: JSON.stringify({ skin_type: type }),
+          body: JSON.stringify({ skin_type: value }),
         });
+      } catch {
+        /* keep local filter even if save fails */
       }
     }
-  } catch {
-    /* guest or error — localStorage still works */
-  }
-}
 
-document.addEventListener("DOMContentLoaded", initSkinTypeSelector);
+    if (typeof onChange === "function") onChange();
+  }
+
+  pillsEl.addEventListener("click", (e) => {
+    const pill = e.target.closest(".pill");
+    if (!pill) return;
+    const value = pill.dataset.skin;
+    if (value === selectedSkinType && value !== "") return;
+    selectSkinType(value);
+  });
+
+  updateUI();
+}

@@ -1,59 +1,104 @@
--- Skincare Shop Database Schema
--- Run: mysql -u root -p < database/schema.sql
+-- Skincare Shop — Loreal
+--
+-- MySQL Workbench: select ALL lines, then Execute (⚡) or Ctrl+Shift+Enter.
+-- Command line: mysql -u root -p < database/schema.sql
+-- Then: cd backend && python init_db.py
 
-CREATE DATABASE IF NOT EXISTS skincare_shop;
+DROP DATABASE IF EXISTS skincare_shop;
+CREATE DATABASE skincare_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE skincare_shop;
 
-CREATE TABLE IF NOT EXISTS users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(255) UNIQUE NOT NULL,
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS users;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE users (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    email         VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'customer',
-    skin_type VARCHAR(30) DEFAULT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+    full_name     VARCHAR(100) NOT NULL,
+    role          VARCHAR(20)  NOT NULL DEFAULT 'customer',
+    skin_type     VARCHAR(30)  NULL,
+    created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS products (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(200) NOT NULL,
-    description TEXT,
-    price DECIMAL(10, 2) NOT NULL,
-    category VARCHAR(50) NOT NULL,
-    skin_types VARCHAR(120) NOT NULL DEFAULT 'all',
-    image_url VARCHAR(500),
-    stock INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+CREATE TABLE products (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    name        VARCHAR(200)   NOT NULL,
+    description TEXT           NULL,
+    price       DECIMAL(10, 2) NOT NULL,
+    category    VARCHAR(50)    NOT NULL,
+    skin_types  VARCHAR(120)   NOT NULL DEFAULT 'all',
+    image_url   VARCHAR(500)   NULL,
+    stock       INT            NOT NULL DEFAULT 0,
+    created_at  TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS orders (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    total DECIMAL(10, 2) NOT NULL,
-    status VARCHAR(50) DEFAULT 'pending',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+CREATE TABLE orders (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT            NOT NULL,
+    total      DECIMAL(10, 2) NOT NULL,
+    status     VARCHAR(50)    NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_orders_user
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS order_items (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    order_id INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity INT NOT NULL,
-    price DECIMAL(10, 2) NOT NULL,
-    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-);
+CREATE TABLE order_items (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    order_id   INT            NOT NULL,
+    product_id INT            NOT NULL,
+    quantity   INT            NOT NULL,
+    price      DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT fk_order_items_order
+        FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    CONSTRAINT fk_order_items_product
+        FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
 
--- After import, run: python backend/seed_admin.py  (creates admin@glowgrace.com / admin123)
-
--- Sample products with skin type tags (comma-separated)
+-- Loreal product catalog
 INSERT INTO products (name, description, price, category, skin_types, image_url, stock) VALUES
-('Gentle Hydrating Cleanser', 'A mild, non-stripping cleanser for all skin types.', 18.99, 'cleanser', 'all', 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=400', 50),
-('Vitamin C Brightening Serum', '15% vitamin C to brighten dull skin and fade dark spots.', 32.50, 'serum', 'oily,combination,normal', 'https://images.unsplash.com/photo-1620916564558-4d5d4d8c8e0e?w=400', 40),
-('Hyaluronic Acid Moisturizer', 'Deep hydration for dry and sensitive skin.', 24.99, 'moisturizer', 'dry,sensitive,normal', 'https://images.unsplash.com/photo-1611932068124-29958a4c4e0e?w=400', 60),
-('SPF 50 Daily Sunscreen', 'Broad-spectrum protection. Non-greasy, no white cast.', 22.00, 'sunscreen', 'all', 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=400', 45),
-('Retinol Night Treatment', '0.3% retinol for fine lines. Avoid if very sensitive.', 38.00, 'serum', 'oily,combination,normal', 'https://images.unsplash.com/photo-1570194065650-d99fb4b38a0e?w=400', 30),
-('Niacinamide Pore Refining Toner', '5% niacinamide to minimize pores and control oil.', 16.50, 'toner', 'oily,combination', 'https://images.unsplash.com/photo-1608248543801-ba43f51c1b0e?w=400', 55),
-('Soothing Aloe Face Mask', 'Calms irritated, dry and sensitive skin.', 14.99, 'mask', 'dry,sensitive,normal', 'https://images.unsplash.com/photo-1596755389378-c31d21fd1273?w=400', 35),
-('Eye Cream with Caffeine', 'Depuffs and brightens under-eye area.', 28.00, 'eye-care', 'all', 'https://images.unsplash.com/photo-1612817288484-6f9160061a0e?w=400', 25);
+(
+    'Loreal Toleriane Hydrating Gentle Cleanser',
+    'Soap-free cream cleanser from the Toleriane line. Removes makeup and impurities while respecting sensitive skin.',
+    16.99, 'cleanser', 'dry,sensitive,normal',
+    '/pictures/mop.jpg', 50
+),
+(
+    'Loreal Effaclar Purifying Foaming Gel',
+    'Oil-free gel cleanser with zinc pidolate. Deep-cleans pores and reduces excess sebum for acne-prone skin.',
+    15.99, 'cleanser', 'oily,combination',
+    '/pictures/fa.jpg', 45
+),
+(
+    'Loreal Hyalu B5 Pure Hyaluronic Acid Serum',
+    'Concentrated hyaluronic acid + vitamin B5 serum. Replumps and repairs dehydrated, stressed skin.',
+    34.99, 'serum', 'dry,sensitive,normal',
+    '/pictures/se.jpg', 40
+),
+(
+    'Loreal Toleriane Double Repair Face Moisturizer',
+    'Daily moisturizer with prebiotic thermal water, ceramide-3, and niacinamide. Restores the skin barrier.',
+    21.99, 'moisturizer', 'dry,sensitive,normal',
+    '/pictures/mo.jpg', 55
+),
+(
+    'Loreal Anthelios Melt-In Milk SPF 60',
+    'Broad-spectrum UVA/UVB sunscreen with Cell-Ox Shield. Fast-absorbing, non-greasy daily protection.',
+    29.99, 'sunscreen', 'all',
+    '/pictures/su.jpg', 60
+),
+(
+    'Loreal Effaclar Duo Dual Action Acne Treatment',
+    'Micronized benzoyl peroxide + lipo-hydroxy acid treatment. Clears blemishes and helps prevent new breakouts.',
+    32.99, 'treatment', 'oily,combination',
+    '/pictures/d.jpg', 35
+);
+
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'skincare_shop' ORDER BY table_name;

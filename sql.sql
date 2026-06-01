@@ -1,1 +1,0 @@
-SELECT * FROM skincare_shop.products;
